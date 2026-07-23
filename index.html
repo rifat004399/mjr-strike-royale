@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MJR Strike Royale - Ultimate 3D Battlegrounds</title>
+    <!-- Tailwind CSS for UI design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Premium Gaming Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Three.js for rendering 3D Graphics -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #030712;
+            user-select: none;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .font-gaming {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .neon-orange {
+            box-shadow: 0 0 15px rgba(249, 115, 22, 0.5);
+            border: 2px solid rgba(249, 115, 22, 0.8);
+        }
+        .neon-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.5);
+            border: 2px solid rgba(6, 182, 212, 0.8);
+        }
+        /* Crosshair in center */
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 30;
+            display: none;
+        }
+        /* Mobile Touch optimizations */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- ================= 3D CROSSHAIR (Only visible when armed) ================= -->
+    <div id="crosshair">
+        <div class="w-6 h-6 border-2 border-cyan-400 rounded-full flex items-center justify-center relative">
+            <div class="w-1.5 h-1.5 bg-cyan-400 rounded-full"></div>
+        </div>
+    </div>
+
+    <!-- ================= GAME LOBBY ================= -->
+    <div id="lobby-screen" class="relative w-full h-screen flex flex-col justify-between p-6 bg-cover bg-center z-20" style="background-image: linear-gradient(rgba(3, 7, 18, 0.85), rgba(3, 7, 18, 0.95)), url('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=1920');">
+        
+        <!-- Navbar Header -->
+        <div class="flex justify-between items-center bg-slate-900/80 p-4 rounded-2xl border border-slate-800/60 backdrop-blur-md">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-r from-orange-500 to-red-500 p-2.5 rounded-xl font-gaming font-black text-2xl text-black shadow-lg">MJR</div>
+                <div>
+                    <h1 class="font-gaming font-black text-xl tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-amber-400 to-cyan-400">STRIKE ROYALE</h1>
+                    <p class="text-xs text-slate-400 font-bold tracking-wider">PREMIUM WEB 3D BATTLEGROUNDS</p>
+                </div>
+            </div>
+
+            <!-- Profile Wallet & Stats -->
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-slate-950/80 px-3 py-1.5 rounded-xl border border-cyan-500/30">
+                    <i data-lucide="shield" class="text-cyan-400 w-4 h-4"></i>
+                    <span class="text-xs font-bold text-cyan-400 font-gaming">HEROIC III</span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-950/80 px-3 py-1.5 rounded-xl border border-yellow-500/30">
+                    <i data-lucide="coins" class="text-yellow-400 w-4 h-4"></i>
+                    <span id="lobby-gold" class="text-xs font-bold text-yellow-400">18,250</span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-950/80 px-3 py-1.5 rounded-xl border border-purple-500/30">
+                    <i data-lucide="gem" class="text-purple-400 w-4 h-4"></i>
+                    <span id="lobby-gems" class="text-xs font-bold text-purple-400">850</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Body Grid -->
+        <div class="grid grid-cols-12 gap-6 my-auto h-[62vh] items-stretch">
+            
+            <!-- Side Navigation Links -->
+            <div class="col-span-3 flex flex-col gap-2 bg-slate-950/80 p-3 rounded-2xl border border-slate-800/80 backdrop-blur-md">
+                <button onclick="switchTab('lobby-home')" class="tab-btn active-tab flex items-center gap-3 w-full p-3.5 rounded-xl font-bold transition bg-orange-600 text-white"><i data-lucide="home"></i> Home Lobby</button>
+                <button onclick="switchTab('lobby-shop')" class="tab-btn flex items-center gap-3 w-full p-3.5 rounded-xl font-bold transition text-slate-400 hover:bg-slate-900 hover:text-white"><i data-lucide="shopping-bag"></i> Skin Shop</button>
+                <button onclick="switchTab('lobby-pass')" class="tab-btn flex items-center gap-3 w-full p-3.5 rounded-xl font-bold transition text-slate-400 hover:bg-slate-900 hover:text-white"><i data-lucide="ticket"></i> Battle Pass</button>
+                <button onclick="switchTab('lobby-tourney')" class="tab-btn flex items-center gap-3 w-full p-3.5 rounded-xl font-bold transition text-slate-400 hover:bg-slate-900 hover:text-white"><i data-lucide="trophy"></i> Tournament</button>
+                
+                <button onclick="triggerAdSimulation()" class="mt-auto flex items-center justify-center gap-2 w-full bg-gradient-to-r from-emerald-600 to-teal-500 text-white p-3 rounded-xl font-bold shadow-lg hover:brightness-110 transition"><i data-lucide="play-circle"></i> Free Gems (+150)</button>
+            </div>
+
+            <!-- Display Window panel -->
+            <div class="col-span-9 bg-slate-950/40 rounded-2xl border border-slate-800 p-6 backdrop-blur-md relative overflow-y-auto">
+                
+                <!-- HOME LOBBY LAYER -->
+                <div id="lobby-home" class="tab-content h-full flex flex-col justify-between">
+                    <div class="grid grid-cols-2 gap-4">
+                        <!-- Create Room / Squad System -->
+                        <div class="bg-slate-900/90 p-5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-gaming text-xs text-orange-400 uppercase tracking-widest mb-3 flex items-center gap-2"><i data-lucide="users"></i> Squad Room Creator</h3>
+                                <div class="flex items-center gap-2 mb-3">
+                                    <input type="text" id="room-input-field" readonly value="MJR-9980-STRIKE" class="bg-slate-950 px-3 py-2 rounded-lg border border-slate-800 w-full text-center text-cyan-400 font-mono font-bold">
+                                    <button onclick="generateRandomRoom()" class="bg-cyan-600 hover:bg-cyan-500 px-4 py-2 rounded-lg font-bold text-xs transition">New</button>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="copyInviteURL()" class="flex-1 bg-slate-800 hover:bg-slate-700 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2"><i data-lucide="copy"></i> Direct Link</button>
+                                    <button onclick="simulateFriendJoin()" class="flex-1 bg-orange-600 hover:bg-orange-500 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2"><i data-lucide="user-plus"></i> Join Friend</button>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-800">
+                                <p class="text-[10px] text-slate-400 font-bold mb-2">ACTIVE TEAM MATES</p>
+                                <div class="flex gap-2">
+                                    <span class="bg-orange-500/10 text-orange-400 text-xs px-2.5 py-1 rounded-md border border-orange-500/20">👑 MJR_Boss (You)</span>
+                                    <span id="friend-team-slot" class="bg-slate-950 text-slate-500 text-xs px-2.5 py-1 rounded-md border border-dashed border-slate-800">Empty Squad Slot</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Match Mode Configuration -->
+                        <div class="bg-slate-900/90 p-5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-gaming text-xs text-cyan-400 uppercase tracking-widest mb-3"><i data-lucide="settings"></i> Select Match Battle Mode</h3>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button onclick="setBattleMode('solo')" id="b-solo" class="mode-btn bg-orange-600 font-bold py-2 rounded-lg text-xs">SOLO</button>
+                                    <button onclick="setBattleMode('duo')" id="b-duo" class="mode-btn bg-slate-800 hover:bg-slate-700 font-bold py-2 rounded-lg text-xs text-slate-400">DUO</button>
+                                    <button onclick="setBattleMode('squad')" id="b-squad" class="mode-btn bg-slate-800 hover:bg-slate-700 font-bold py-2 rounded-lg text-xs text-slate-400">SQUAD</button>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <p class="text-[10px] text-slate-400 font-bold uppercase">Ready Arena Map</p>
+                                <p class="font-gaming text-lg text-yellow-400 font-black">KRAKATOA ISLAND (3D)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GIANT PLAY BUTTON -->
+                    <div class="flex justify-center">
+                        <button onclick="startMatchmakingScreen()" class="bg-gradient-to-r from-orange-600 via-red-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 text-black font-gaming font-black text-2xl tracking-widest px-16 py-4.5 rounded-2xl transition transform hover:scale-105 neon-orange">
+                            PLAY MATCH
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SKIN SHOP LAYER -->
+                <div id="lobby-shop" class="tab-content hidden">
+                    <h2 class="font-gaming text-xl text-orange-400 mb-4 flex items-center gap-2"><i data-lucide="shopping-bag"></i> MJR STRIKE WEAPON SKINS</h2>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div class="h-24 bg-gradient-to-t from-orange-600/20 to-slate-950 rounded-lg flex items-center justify-center border border-orange-500/30">
+                                <span class="font-gaming font-bold text-orange-400">M416 Hellfire</span>
+                            </div>
+                            <button onclick="unlockSkin('M416 Hellfire', 250, 'gems')" class="w-full bg-orange-600 hover:bg-orange-500 py-2 rounded-lg font-bold text-xs mt-3">Buy: 250 Gems</button>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div class="h-24 bg-gradient-to-t from-cyan-600/20 to-slate-950 rounded-lg flex items-center justify-center border border-cyan-500/30">
+                                <span class="font-gaming font-bold text-cyan-400">Neon Gladiator Outfit</span>
+                            </div>
+                            <button onclick="unlockSkin('Neon Gladiator Outfit', 7000, 'gold')" class="w-full bg-cyan-600 hover:bg-cyan-500 py-2 rounded-lg font-bold text-xs mt-3">Buy: 7000 Gold</button>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div class="h-24 bg-gradient-to-t from-purple-600/20 to-slate-950 rounded-lg flex items-center justify-center border border-purple-500/30">
+                                <span class="font-gaming font-bold text-purple-400">AWM Golden Viper</span>
+                            </div>
+                            <button onclick="unlockSkin('AWM Golden Viper', 400, 'gems')" class="w-full bg-purple-600 hover:bg-purple-500 py-2 rounded-lg font-bold text-xs mt-3">Buy: 400 Gems</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BATTLE PASS LAYER -->
+                <div id="lobby-pass" class="tab-content hidden">
+                    <div class="bg-gradient-to-r from-purple-900/30 to-indigo-950/30 p-5 rounded-xl border border-purple-500/30 mb-4">
+                        <h2 class="font-gaming text-2xl text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500 font-black">ROYALE ELITE PASS: S1</h2>
+                        <p class="text-xs text-slate-400 mt-1">Unlock tiers in gameplay and receive legendary drops.</p>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="bg-slate-900 p-4 rounded-xl border-2 border-orange-500 text-center flex-1">
+                            <span class="text-[10px] text-orange-400 font-bold">TIER 1 (Unlocked)</span>
+                            <div class="h-10 w-10 bg-slate-950 rounded-full mx-auto my-2 flex items-center justify-center text-yellow-400"><i data-lucide="gem"></i></div>
+                            <p class="text-xs">150 Gems</p>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center flex-1">
+                            <span class="text-[10px] text-slate-400 font-bold">TIER 2</span>
+                            <div class="h-10 w-10 bg-slate-950 rounded-full mx-auto my-2 flex items-center justify-center text-cyan-400"><i data-lucide="wind"></i></div>
+                            <p class="text-xs">Quantum Chute</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOURNAMENTS LAYER -->
+                <div id="lobby-tourney" class="tab-content hidden">
+                    <h2 class="font-gaming text-xl text-yellow-400 mb-4">DAILY CASH TOURNAMENTS</h2>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex justify-between items-center mb-3">
+                        <div>
+                            <span class="bg-red-600 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">LIVE NOW</span>
+                            <h3 class="font-gaming text-sm mt-1">MJR Krakatoa Showdown</h3>
+                            <p class="text-xs text-slate-400">Prize pool: 15,000 Diamonds</p>
+                        </div>
+                        <button class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-4 py-2 rounded-lg text-xs">JOIN ARENA</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <p class="text-center text-xs text-slate-500 tracking-wider font-bold">MJR TACTICAL BATTLEGROUNDS ENGINE • COPYRIGHT BY MJR CREATIVE</p>
+    </div>
+
+    <!-- ================= MATCHMAKING LOAD SCREEN ================= -->
+    <div id="matchmaking-screen" class="hidden fixed inset-0 bg-slate-950 flex flex-col items-center justify-center z-50">
+        <div class="text-center">
+            <h2 class="font-gaming text-4xl text-orange-500 font-black tracking-widest animate-pulse mb-2">COMPILING MATCH...</h2>
+            <p class="text-slate-400 text-sm">Searching for 50 active fighters to load aircraft...</p>
+            <div class="w-64 h-2 bg-slate-900 rounded-full mx-auto mt-6 overflow-hidden border border-slate-800">
+                <div class="h-full bg-cyan-400 w-1/4 animate-[pulse_1.5s_infinite] rounded-full"></div>
+            </div>
+            <p id="match-found-count" class="text-cyan-400 font-mono mt-4 font-bold text-xl">1 / 50 PLAYERS COMPILED</p>
+        </div>
+    </div>
+
+    <!-- ================= 3D HUD OVERLAYS ================= -->
+    <div id="gameplay-hud" class="hidden absolute inset-0 pointer-events-none z-40 flex flex-col justify-between p-6">
+        
+        <!-- Top Statistics Layout -->
+        <div class="flex justify-between items-start">
+            <div class="bg-slate-950/90 p-3 rounded-xl border border-orange-500/40 backdrop-blur pointer-events-auto">
+                <p id="hud-phase-status" class="font-gaming text-sm text-yellow-400 font-black">AIRCRAFT TAXI SCENE</p>
+                <p id="hud-safezone-time" class="text-[10px] text-red-400 font-bold mt-1">Zone shrinks in: 01:45</p>
+            </div>
+
+            <div class="flex gap-2">
+                <div class="bg-slate-950/90 px-3 py-1.5 rounded-xl border border-cyan-500/40 backdrop-blur text-center">
+                    <p class="text-[9px] text-slate-400 font-bold">ALIVE</p>
+                    <p id="hud-alive-count" class="font-gaming text-lg font-black text-cyan-400">50</p>
+                </div>
+                <div class="bg-slate-950/90 px-3 py-1.5 rounded-xl border border-red-500/40 backdrop-blur text-center">
+                    <p class="text-[9px] text-slate-400 font-bold">KILLS</p>
+                    <p id="hud-kills-count" class="font-gaming text-lg font-black text-red-500">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flying Flight / Parachute Action Triggers -->
+        <div id="action-trigger-area" class="flex flex-col items-center gap-4 my-auto w-full">
+            <button id="jump-btn" onclick="parachuteJumpEvent()" class="pointer-events-auto hidden bg-gradient-to-r from-red-600 via-orange-600 to-yellow-500 text-black font-gaming font-black text-2xl px-12 py-5 rounded-2xl shadow-2xl transition hover:scale-105 neon-orange animate-bounce">
+                🪂 PARACHUTE JUMP
+            </button>
+            <p id="airspace-hint" class="text-xs text-white font-bold bg-slate-950/90 px-4 py-2 rounded-lg border border-slate-800">Please wait! Aircraft is approaching the Krakatoa deployment coordinates...</p>
+        </div>
+
+        <!-- Bottom Controls: Joysticks, HP & Fire -->
+        <div class="flex justify-between items-end w-full">
+            <!-- Mobile Responsive Joystick -->
+            <div class="pointer-events-auto w-28 h-28 relative bg-slate-950/40 border border-slate-800 rounded-full flex items-center justify-center opacity-85" id="joystick-ring">
+                <div class="w-10 h-10 bg-gradient-to-tr from-orange-500 to-red-500 rounded-full absolute" id="joystick-stick"></div>
+            </div>
+
+            <!-- Health Indicator status bar & weapon log -->
+            <div class="flex flex-col gap-2 w-[40%] bg-slate-950/90 p-3 rounded-xl border border-slate-800 backdrop-blur pointer-events-auto">
+                <div class="flex justify-between items-center">
+                    <span class="text-[9px] font-bold text-slate-400">COMBAT WEAPON</span>
+                    <span id="hud-weapon-name" class="font-gaming font-bold text-cyan-400 text-xs">FISTS</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+                    <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-orange-500 to-red-600 w-full transition-all duration-300"></div>
+                </div>
+                <div class="flex justify-between items-center text-[8px] text-slate-400 leading-none">
+                    <span>HEALTH: 100/100</span>
+                    <span id="radar-loot-tip" class="text-yellow-400 animate-pulse font-bold hidden">GUN IN AREA! WALK CLOSE TO LOOT</span>
+                </div>
+            </div>
+
+            <!-- Fire Activation Button -->
+            <button id="fire-trigger-btn" class="pointer-events-auto bg-gradient-to-tr from-red-600 to-orange-500 text-white font-gaming font-black w-20 h-20 rounded-full flex items-center justify-center shadow-2xl border-4 border-red-500/30">
+                FIRE
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= AD VERTISING PANEL OVERLAY ================= -->
+    <div id="ad-panel" class="hidden fixed inset-0 bg-slate-950/98 flex flex-col items-center justify-center z-[100] p-4">
+        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 max-w-xs text-center relative">
+            <span class="absolute top-4 right-4 bg-orange-600 px-2.5 py-1 rounded text-[10px] font-gaming font-black" id="ad-timer">AD: 8s</span>
+            <div class="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="video" class="w-6 h-6"></i>
+            </div>
+            <h2 class="font-gaming text-base text-emerald-400 font-bold mb-1">REWARD SPONSOR</h2>
+            <p class="text-slate-400 text-[10px] mb-4">Watch this video to claim your 150 Elite Diamonds instantly.</p>
+            <div class="h-32 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-center text-slate-600 italic text-[11px]">
+                Simulating sponsored stream...
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= LEADERBOARDS GAME OVER SCOREBOARD ================= -->
+    <div id="victory-defeat-screen" class="hidden fixed inset-0 bg-slate-950/98 flex flex-col items-center justify-center z-50 p-6">
+        <div class="text-center max-w-sm w-full">
+            <h1 id="endgame-title" class="font-gaming text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 tracking-widest animate-bounce">BOOYAH!</h1>
+            <p id="endgame-subtitle" class="text-slate-300 text-sm mt-1">You conquered Krakatoa Island battlefields!</p>
+            <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 my-6">
+                <div class="flex justify-between py-2 border-b border-slate-800 text-xs">
+                    <span class="text-slate-400">Final Rank:</span>
+                    <span id="score-rank" class="font-bold text-yellow-400">#1</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-800 text-xs">
+                    <span class="text-slate-400">Total Kills:</span>
+                    <span id="score-kills" class="font-bold text-red-500">10</span>
+                </div>
+                <div class="flex justify-between py-2 text-xs">
+                    <span class="text-slate-400">Gold Acquired:</span>
+                    <span class="font-bold text-emerald-400">+500 Gold</span>
+                </div>
+            </div>
+            <button onclick="exitBattlegrounds()" class="bg-orange-600 hover:bg-orange-500 text-white font-gaming font-black px-10 py-3 rounded-xl shadow-lg w-full transition">RETURN TO LOBBY</button>
+        </div>
+    </div>
+
+    <!-- ================= 3D RENDER CANVAS ANCHOR ================= -->
+    <div id="canvas-container" class="absolute inset-0 z-0"></div>
+
+    <script>
+        // Init icon scripts
+        lucide.createIcons();
+
+        // Game Configuration parameters
+        let goldBalance = 18250;
+        let gemsBalance = 850;
+        let currentMatchMode = 'solo';
+        let aliveTotal = 50;
+        let playerKillsCount = 0;
+        let healthVal = 100;
+        let weaponState = 'Fists';
+
+        // 3D Three.js Global Pointers
+        let scene, camera, renderer, aircraft, playerMesh, baseIsland, energyCylinder;
+        let groundSkins = [];
+        let botEnemies = [];
+        let safeZoneRadius = 75;
+        let runPhase = 'LOBBY';
+
+        // Navigation Tabs Controller
+        function switchTab(tabWindowID) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabWindowID).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-orange-600', 'text-white');
+                btn.classList.add('text-slate-400', 'hover:bg-slate-900', 'hover:text-white');
+            });
+            event.currentTarget.classList.add('bg-orange-600', 'text-white');
+            event.currentTarget.classList.remove('text-slate-400', 'hover:bg-slate-900', 'hover:text-white');
+        }
+
+        // Mode settings
+        function setBattleMode(mode) {
+            currentMatchMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('bg-orange-600');
+                btn.classList.add('bg-slate-800', 'text-slate-400');
+            });
+            document.getElementById(`b-${mode}`).classList.add('bg-orange-600');
+            document.getElementById(`b-${mode}`).classList.remove('bg-slate-800', 'text-slate-400');
+        }
+
+        // Room Codes generator
+        function generateRandomRoom() {
+            const code = 'MJR-' + Math.floor(1000 + Math.random() * 9000) + '-STRIKE';
+            document.getElementById('room-input-field').value = code;
+        }
+
+        function copyInviteURL() {
+            const code = document.getElementById('room-input-field').value;
+            const link = `${window.location.origin}${window.location.pathname}?room=${code}`;
+            navigator.clipboard.writeText(link);
+            alert("Invite Link Copied! Share this with your friends:\n" + link);
+        }
+
+        function simulateFriendJoin() {
+            const slot = document.getElementById('friend-team-slot');
+            slot.innerText = "🤝 MJR_Gamer007 (Duo)";
+            slot.className = "bg-cyan-500/10 text-cyan-400 text-xs px-2.5 py-1 rounded-md border border-cyan-500/20";
+            alert("Friend joined the lobby!");
+        }
+
+        // Skins Shop logic
+        function unlockSkin(name, cost, type) {
+            if (type === 'gems') {
+                if (gemsBalance >= cost) {
+                    gemsBalance -= cost;
+                    document.getElementById('lobby-gems').innerText = gemsBalance;
+                    alert(`Congratulations! You unlocked skin: ${name}`);
+                } else {
+                    alert("Not enough Diamonds! Watch ads to claim free Gems.");
+                }
+            } else {
+                if (goldBalance >= cost) {
+                    goldBalance -= cost;
+                    document.getElementById('lobby-gold').innerText = goldBalance;
+                    alert(`Congratulations! You unlocked skin: ${name}`);
+                } else {
+                    alert("Not enough Gold coins!");
+                }
+            }
+        }
+
+        // Watching Sponsored AD Simulator
+        function triggerAdSimulation() {
+            const panel = document.getElementById('ad-panel');
+            panel.classList.remove('hidden');
+            let duration = 8;
+            const counter = document.getElementById('ad-timer');
+
+            const loop = setInterval(() => {
+                duration--;
+                counter.innerText = `AD: ${duration}s`;
+                if(duration <= 0) {
+                    clearInterval(loop);
+                    panel.classList.add('hidden');
+                    gemsBalance += 150;
+                    document.getElementById('lobby-gems').innerText = gemsBalance;
+                    alert("Gems claimed! +150 diamonds added!");
+                }
+            }, 1000);
+        }
+
+        // Queue system
+        function startMatchmakingScreen() {
+            document.getElementById('matchmaking-screen').classList.remove('hidden');
+            let matched = 1;
+            const loop = setInterval(() => {
+                matched += Math.floor(Math.random() * 5) + 3;
+                if(matched >= 50) {
+                    matched = 50;
+                    clearInterval(loop);
+                    document.getElementById('matchmaking-screen').classList.add('hidden');
+                    startMatch3DEngine();
+                }
+                document.getElementById('match-found-count').innerText = `${matched} / 50 PLAYERS COMPILED`;
+            }, 150);
+        }
+
+        // ================= TOUCH VIRTUAL JOYSTICK CONTROLLER =================
+        let normalizedVector = { x: 0, y: 0 };
+        const joyRing = document.getElementById('joystick-ring');
+        const joyStick = document.getElementById('joystick-stick');
+        let activeJoystick = false;
+
+        joyRing.addEventListener('touchstart', (e) => {
+            activeJoystick = true;
+            mapTouchCoordinates(e.touches[0]);
+        });
+        window.addEventListener('touchmove', (e) => {
+            if(activeJoystick) mapTouchCoordinates(e.touches[0]);
+        });
+        window.addEventListener('touchend', () => {
+            activeJoystick = false;
+            joyStick.style.transform = `translate(0px, 0px)`;
+            normalizedVector = { x: 0, y: 0 };
+        });
+
+        // Mouse Fallbacks for PC Joypad interaction
+        joyRing.addEventListener('mousedown', (e) => {
+            activeJoystick = true;
+            mapTouchCoordinates(e);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if(activeJoystick) mapTouchCoordinates(e);
+        });
+        window.addEventListener('mouseup', () => {
+            activeJoystick = false;
+            joyStick.style.transform = `translate(0px, 0px)`;
+            normalizedVector = { x: 0, y: 0 };
+        });
+
+        function mapTouchCoordinates(input) {
+            const bounds = joyRing.getBoundingClientRect();
+            const boundX = bounds.left + bounds.width/2;
+            const boundY = bounds.top + bounds.height/2;
+
+            let diffX = input.clientX - boundX;
+            let diffY = input.clientY - boundY;
+            const radius = Math.sqrt(diffX*diffX + diffY*diffY);
+            const clampRadius = bounds.width/2 - 15;
+
+            if(radius > clampRadius) {
+                diffX = (diffX / radius) * clampRadius;
+                diffY = (diffY / radius) * clampRadius;
+            }
+
+            joyStick.style.transform = `translate(${diffX}px, ${diffY}px)`;
+            normalizedVector.x = diffX / clampRadius;
+            normalizedVector.y = diffY / clampRadius;
+        }
+
+        // Keyboard Event bindings
+        let keyLayouts = { w: false, s: false, a: false, d: false };
+        window.addEventListener('keydown', (e) => {
+            if(e.key.toLowerCase() === 'w') keyLayouts.w = true;
+            if(e.key.toLowerCase() === 's') keyLayouts.s = true;
+            if(e.key.toLowerCase() === 'a') keyLayouts.a = true;
+            if(e.key.toLowerCase() === 'd') keyLayouts.d = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            if(e.key.toLowerCase() === 'w') keyLayouts.w = false;
+            if(e.key.toLowerCase() === 's') keyLayouts.s = false;
+            if(e.key.toLowerCase() === 'a') keyLayouts.a = false;
+            if(e.key.toLowerCase() === 'd') keyLayouts.d = false;
+        });
+
+        // Fire & Target Elimination Raycast systems
+        document.getElementById('fire-trigger-btn').addEventListener('click', () => {
+            if(weaponState === 'Fists') {
+                alert("Ammo missing! Walk towards a glowing cyan orb to equip your M416 weapon first.");
+            } else {
+                fireRaycastLaser();
+            }
+        });
+
+        function fireRaycastLaser() {
+            // Draw bullet laser trail mesh
+            const tracerGeo = new THREE.CylinderGeometry(0.12, 0.12, 30);
+            const tracerMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
+            const laserLine = new THREE.Mesh(tracerGeo, tracerMat);
+            laserLine.rotation.x = Math.PI/2;
+            laserLine.position.set(playerMesh.position.x, 1.6, playerMesh.position.z - 15);
+            scene.add(laserLine);
+
+            setTimeout(() => scene.remove(laserLine), 100);
+
+            // Compute Hitboxes against Active Bots
+            if(botEnemies.length > 0) {
+                const target = botEnemies[0];
+                const botDist = playerMesh.position.distanceTo(target.position);
+
+                if(botDist < 25) {
+                    scene.remove(target);
+                    botEnemies.shift();
+                    playerKillsCount++;
+                    aliveTotal--;
+                    document.getElementById('hud-kills-count').innerText = playerKillsCount;
+                    document.getElementById('hud-alive-count').innerText = aliveTotal;
+                    alert("SQUAD DOWN! Enemy Bot Eliminated!");
+
+                    if(aliveTotal <= 1) {
+                        finalizeMatch(true);
+                    }
+                } else {
+                    alert("Out of Range! Walk closer to the orange enemy columns.");
+                }
+            }
+        }
+
+        // ================= 3D ENGINE GRAPHICS SIMULATOR (THREE.JS) =================
+        function startMatch3DEngine() {
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('gameplay-hud').classList.remove('hidden');
+            document.getElementById('jump-btn').classList.remove('hidden');
+
+            runPhase = 'FLIGHT_PHASE';
+            aliveTotal = 50;
+            playerKillsCount = 0;
+            healthVal = 100;
+            weaponState = 'Fists';
+            botEnemies = [];
+            groundSkins = [];
+            safeZoneRadius = 75;
+
+            document.getElementById('hud-alive-count').innerText = aliveTotal;
+            document.getElementById('hud-kills-count').innerText = playerKillsCount;
+            document.getElementById('hud-weapon-name').innerText = weaponState;
+            document.getElementById('hud-hp-bar').style.width = '100%';
+            document.getElementById('crosshair').style.display = 'none';
+
+            // Init context elements
+            const anchor = document.getElementById('canvas-container');
+            anchor.innerHTML = '';
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0a0f1d, 0.015);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x0a0f1d, 1);
+            anchor.appendChild(renderer.domElement);
+
+            // Directional Light sources
+            const dynamicSun = new THREE.DirectionalLight(0xff9944, 1.5);
+            dynamicSun.position.set(30, 80, 10);
+            scene.add(dynamicSun);
+
+            const neonAmbient = new THREE.AmbientLight(0x3b82f6, 0.7);
+            scene.add(neonAmbient);
+
+            // Level Ground
+            const islandGeo = new THREE.PlaneGeometry(350, 350, 16, 16);
+            const islandMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.9 });
+            baseIsland = new THREE.Mesh(islandGeo, islandMat);
+            baseIsland.rotation.x = -Math.PI / 2;
+            scene.add(baseIsland);
+
+            // Buildings obstacles
+            for(let i=0; i<25; i++) {
+                const height = Math.random() * 8 + 4;
+                const buildingGeo = new THREE.BoxGeometry(6, height, 6);
+                const buildingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+                const house = new THREE.Mesh(buildingGeo, buildingMat);
+                house.position.set(Math.random() * 160 - 80, height/2, Math.random() * 160 - 80);
+                scene.add(house);
+            }
+
+            // Scatter Bot mesh columns
+            for(let i=0; i<8; i++) {
+                const cylGeo = new THREE.CylinderGeometry(1.2, 1.2, 3.8, 8);
+                const cylMat = new THREE.MeshStandardMaterial({ color: 0xf97316 });
+                const bot = new THREE.Mesh(cylGeo, cylMat);
+                bot.position.set(Math.random() * 120 - 60, 1.9, Math.random() * 120 - 60);
+                scene.add(bot);
+                botEnemies.push(bot);
+            }
+
+            // Ground loot crates (Cyan=weapon, Green=medkit)
+            for(let i=0; i<15; i++) {
+                const sphereGeo = new THREE.SphereGeometry(1, 8, 8);
+                const isWeap = Math.random() > 0.4;
+                const orbColor = isWeap ? 0x06b6d4 : 0x10b981;
+                const sphereMat = new THREE.MeshBasicMaterial({ color: orbColor, wireframe: true });
+                const lootOrb = new THREE.Mesh(sphereGeo, sphereMat);
+                lootOrb.position.set(Math.random() * 150 - 75, 1.2, Math.random() * 150 - 75);
+                lootOrb.userData = { type: isWeap ? 'weapon' : 'heal', label: isWeap ? 'M416 Tactical' : 'Medkit Pack' };
+                scene.add(lootOrb);
+                groundSkins.push(lootOrb);
+            }
+
+            // Spatial Aircraft model
+            const aircraftGeo = new THREE.ConeGeometry(3, 14, 4);
+            const aircraftMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+            aircraft = new THREE.Mesh(aircraftGeo, aircraftMat);
+            aircraft.rotation.x = Math.PI / 2;
+            aircraft.position.set(-110, 50, 0);
+            scene.add(aircraft);
+
+            // Safe Zone Energy barriers
+            const boundaryGeo = new THREE.CylinderGeometry(safeZoneRadius, safeZoneRadius, 120, 32, 1, true);
+            const boundaryMat = new THREE.MeshBasicMaterial({ color: 0xf97316, wireframe: true, transparent: true, opacity: 0.35 });
+            energyCylinder = new THREE.Mesh(boundaryGeo, boundaryMat);
+            energyCylinder.position.set(0, 60, 0);
+            scene.add(energyCylinder);
+
+            camera.position.set(aircraft.position.x - 40, aircraft.position.y + 15, aircraft.position.z);
+            camera.lookAt(aircraft.position);
+
+            window.addEventListener('resize', handleWindowResize, false);
+            mainGraphicsRenderLoop();
+        }
+
+        // Action: Parachute glide trigger
+        function parachuteJumpEvent() {
+            document.getElementById('jump-btn').classList.add('hidden');
+            document.getElementById('airspace-hint').innerText = "Glider active! Adjust your flight paths to select a spot...";
+            document.getElementById('hud-phase-status').innerText = "GLIDING TO SURFACE";
+
+            // Spawn Player mesh (Cyan Cylinder)
+            const cylPlayer = new THREE.CylinderGeometry(1, 1, 3.6, 16);
+            const cylMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4 });
+            playerMesh = new THREE.Mesh(cylPlayer, cylMat);
+            playerMesh.position.set(aircraft.position.x, aircraft.position.y, aircraft.position.z);
+            scene.add(playerMesh);
+
+            runPhase = 'GLIDE_PHASE';
+        }
+
+        // Framework main execution loop
+        function mainGraphicsRenderLoop() {
+            requestAnimationFrame(mainGraphicsRenderLoop);
+
+            if (runPhase === 'FLIGHT_PHASE') {
+                aircraft.position.x += 0.8;
+                camera.position.set(aircraft.position.x - 30, aircraft.position.y + 15, aircraft.position.z);
+                camera.lookAt(aircraft.position);
+
+                if (aircraft.position.x > 110) {
+                    parachuteJumpEvent();
+                }
+            }
+
+            else if (runPhase === 'GLIDE_PHASE') {
+                playerMesh.position.y -= 0.3; // fall rate
+
+                // Allow slight coordinates steering
+                playerMesh.position.x += (normalizedVector.x * 0.4);
+                playerMesh.position.z += (normalizedVector.y * 0.4);
+
+                camera.position.set(playerMesh.position.x, playerMesh.position.y + 11, playerMesh.position.z + 16);
+                camera.lookAt(playerMesh.position);
+
+                if (playerMesh.position.y <= 1.8) {
+                    playerMesh.position.y = 1.8;
+                    runPhase = 'COMBAT_PHASE';
+                    document.getElementById('action-trigger-area').classList.add('hidden');
+                    document.getElementById('hud-phase-status').innerText = "COMBAT GROUND ENCOUNTERS LIVE";
+                }
+            }
+
+            else if (runPhase === 'COMBAT_PHASE') {
+                // Compute movement coordinates from keyboard layouts or touchscreen joypads
+                let vecX = normalizedVector.x * 0.4;
+                let vecZ = normalizedVector.y * 0.4;
+
+                if (keyLayouts.w) vecZ = -0.4;
+                if (keyLayouts.s) vecZ = 0.4;
+                if (keyLayouts.a) vecX = -0.4;
+                if (keyLayouts.d) vecX = 0.4;
+
+                playerMesh.position.x += vecX;
+                playerMesh.position.z += vecZ;
+
+                camera.position.set(playerMesh.position.x, playerMesh.position.y + 8, playerMesh.position.z + 13);
+                camera.lookAt(playerMesh.position);
+
+                // Move bot meshes around randomly
+                botEnemies.forEach(bot => {
+                    bot.position.x += (Math.random() - 0.5) * 0.2;
+                    bot.position.z += (Math.random() - 0.5) * 0.2;
+                });
+
+                // Shrink electromagnetic boundary scale
+                if (safeZoneRadius > 10) {
+                    safeZoneRadius -= 0.01;
+                    energyCylinder.scale.set(safeZoneRadius / 75, 1, safeZoneRadius / 75);
+                }
+
+                // Scan ground items vicinity
+                let nearItem = false;
+                groundSkins.forEach((loot, index) => {
+                    const dist = playerMesh.position.distanceTo(loot.position);
+                    if (dist < 3) {
+                        nearItem = true;
+                        document.getElementById('radar-loot-tip').innerText = `Looted: ${loot.userData.label}`;
+                        document.getElementById('radar-loot-tip').classList.remove('hidden');
+
+                        if (loot.userData.type === 'weapon') {
+                            weaponState = loot.userData.label;
+                            document.getElementById('hud-weapon-name').innerText = weaponState;
+                            document.getElementById('crosshair').style.display = 'block'; // Show crosshair
+                        } else {
+                            healthVal = Math.min(100, healthVal + 30);
+                            document.getElementById('hud-hp-bar').style.width = `${healthVal}%`;
+                        }
+
+                        scene.remove(loot);
+                        groundSkins.splice(index, 1);
+                    }
+                });
+
+                if(!nearItem) {
+                    document.getElementById('radar-loot-tip').classList.add('hidden');
+                }
+
+                // Bot count auto depletion loop
+                if (Math.random() > 0.995 && aliveTotal > 2) {
+                    aliveTotal--;
+                    document.getElementById('hud-alive-count').innerText = aliveTotal;
+                }
+
+                // Blue zone boundary checks
+                const originDist = playerMesh.position.distanceTo(new THREE.Vector3(0, playerMesh.position.y, 0));
+                if (originDist > safeZoneRadius) {
+                    healthVal -= 0.08;
+                    document.getElementById('hud-hp-bar').style.width = `${healthVal}%`;
+                    if (healthVal <= 0) {
+                        finalizeMatch(false);
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function handleWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Leaderboard execution frames
+        function finalizeMatch(won) {
+            runPhase = 'LOBBY';
+            document.getElementById('gameplay-hud').classList.add('hidden');
+            document.getElementById('victory-defeat-screen').classList.remove('hidden');
+            document.getElementById('crosshair').style.display = 'none';
+
+            const title = document.getElementById('endgame-title');
+            const subtitle = document.getElementById('endgame-subtitle');
+
+            if (won) {
+                title.innerText = "BOOYAH!";
+                title.className = "font-gaming text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 animate-bounce tracking-widest";
+                subtitle.innerText = "Krakatoa Victory Royale! Match stats recorded.";
+                document.getElementById('score-rank').innerText = "#1";
+                goldBalance += 500;
+            } else {
+                title.innerText = "ELIMINATED";
+                title.className = "font-gaming text-5xl font-black text-red-500 tracking-wider";
+                subtitle.innerText = "Eliminated outside the safe zone boundary.";
+                document.getElementById('score-rank').innerText = `#${aliveTotal}`;
+                goldBalance += 150;
+            }
+
+            document.getElementById('lobby-gold').innerText = goldBalance;
+            document.getElementById('score-kills').innerText = playerKillsCount;
+        }
+
+        function exitBattlegrounds() {
+            document.getElementById('victory-defeat-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            document.getElementById('canvas-container').innerHTML = ''; // safely flush active contexts
+        }
+    </script>
+</body>
+</html>
