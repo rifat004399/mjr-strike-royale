@@ -1,0 +1,42 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #0B0F1A;
+  font-family: Arial, sans-serif;
+  color: white;
+}
+
+.title {
+  position: absolute;
+  top: 10px;
+  left: 20px;
+  color: #00F0FF;
+  text-shadow: 0 0 20px #00F0FF;
+}
+
+.menu {
+  position: absolute;
+  top: 50px;
+  left: 20px;
+}
+
+button {
+  background: linear-gradient(90deg,#00F0FF,#8A2BE2);
+  border: none;
+  padding: 10px 20px;
+  color: white;
+  font-weight: bold;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.hud {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  font-size: 18px;
+}
+
+canvas {
+  display: block;
+}
